@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Runner Game</title>
+<style>
+body{
+  margin:0;
+  overflow:hidden;
+  background:#f2f2f2;
+  font-family:Arial;
+}
+
+#game{
+  width:100%;
+  height:260px;
+  border-bottom:4px solid black;
+  position:relative;
+  margin-top:60px;
+  overflow:hidden;
+}
+
+#runner{
+  position:absolute;
+  bottom:0;
+  left:60px;
+  width:60px;
+  height:110px;
+}
+
+.head{
+  width:26px;
+  height:26px;
+  background:#ffcc99;
+  border-radius:50%;
+  position:absolute;
+  top:0;
+  left:15px;
+}
+
+.head::before{
+  content:"";
+  width:5px;
+  height:5px;
+  background:black;
+  border-radius:50%;
+  position:absolute;
+  right:4px;
+  top:8px;
+}
+
+.body{
+  width:16px;
+  height:45px;
+  background:#0077ff;
+  position:absolute;
+  top:25px;
+  left:20px;
+}
+
+.arm{
+  width:8px;
+  height:40px;
+  background:#ffcc99;
+  position:absolute;
+  top:30px;
+  left:22px;
+  transform-origin:top center;
+}
+
+.leg{
+  width:10px;
+  height:45px;
+  background:#222;
+  position:absolute;
+  bottom:0;
+  left:23px;
+  transform-origin:top center;
+}
+
+#obstacle{
+  position:absolute;
+  bottom:0;
+  left:100%;
+  height:45px;
+  display:flex;
+  align-items:flex-end;
+}
+
+.spike{
+  width:0;
+  height:0;
+  border-left:10px solid transparent;
+  border-right:10px solid transparent;
+  border-bottom:45px solid crimson;
+}
+
+#score{
+  position:absolute;
+  top:10px;
+  right:20px;
+  font-weight:bold;
+}
+
+#msg{
+  position:absolute;
+  width:100%;
+  top:110px;
+  text-align:center;
+  font-size:22px;
+  font-weight:bold;
+}
+</style>
+</head>
+<body>
+
+<div id="game">
+  <div id="runner">
+    <div class="head"></div>
+    <div class="body"></div>
+    <div class="arm" id="arm1"></div>
+    <div class="arm" id="arm2"></div>
+    <div class="leg" id="leg1"></div>
+    <div class="leg" id="leg2"></div>
+  </div>
+
+  <div id="obstacle"></div>
+
+  <div id="score">0</div>
+  <div id="msg">Tap inside game to start</div>
+</div>
+
+<script>
+let game = document.getElementById("game");
+let runner = document.getElementById("runner");
+let obstacle = document.getElementById("obstacle");
+let scoreText = document.getElementById("score");
+let msg = document.getElementById("msg");
+
+let arm1 = document.getElementById("arm1");
+let arm2 = document.getElementById("arm2");
+let leg1 = document.getElementById("leg1");
+let leg2 = document.getElementById("leg2");
+
+let y = 0;
+let velocity = 0;
+let gravity = 1.2;
+let isJumping = false;
+
+let obstacleX = window.innerWidth;
+let obstacleWidth = 20;
+let speed = 6;
+let score = 0;
+let running = false;
+let swing = 0;
+
+game.addEventListener("click", handleTap);
+game.addEventListener("touchstart", handleTap);
+document.addEventListener("click", jumpOnly);
+document.addEventListener("touchstart", jumpOnly);
+
+function handleTap(e){
+  if(!running){
+    startGame();
+  } else {
+    jump();
+  }
+  e.stopPropagation();
+}
+
+function jumpOnly(){
+  if(running){
+    jump();
+  }
+}
+
+function startGame(){
+  running = true;
+  msg.innerText = "";
+  score = 0;
+  speed = 6;
+  obstacleX = window.innerWidth;
+  createSpikes();
+  requestAnimationFrame(loop);
+}
+
+function jump(){
+  if(isJumping) return;
+  velocity = 18;
+  isJumping = true;
+}
+
+function createSpikes(){
+  obstacle.innerHTML = "";
+  let count = Math.floor(Math.random()*3)+1;
+  obstacleWidth = count * 20;
+
+  for(let i=0;i<count;i++){
+    let spike = document.createElement("div");
+    spike.className = "spike";
+    obstacle.appendChild(spike);
+  }
+}
+
+function loop(){
+  if(!running) return;
+
+  velocity -= gravity;
+  y += velocity;
+
+  if(y <= 0){
+    y = 0;
+    isJumping = false;
+  }
+
+  runner.style.bottom = y + "px";
+
+  if(!isJumping){
+    swing += 0.15;
+
+    leg1.style.transform = "rotate(" + Math.sin(swing)*30 + "deg)";
+    leg2.style.transform = "rotate(" + -Math.sin(swing)*30 + "deg)";
+
+    arm1.style.transform = "rotate(" + -Math.sin(swing)*30 + "deg)";
+    arm2.style.transform = "rotate(" + Math.sin(swing)*30 + "deg)";
+  } else {
+    leg1.style.transform = "rotate(0deg)";
+    leg2.style.transform = "rotate(0deg)";
+    arm1.style.transform = "rotate(-20deg)";
+    arm2.style.transform = "rotate(20deg)";
+  }
+
+  obstacleX -= speed;
+  obstacle.style.left = obstacleX + "px";
+
+  if(obstacleX < -obstacleWidth){
+    obstacleX = window.innerWidth;
+    createSpikes();
+    score++;
+    scoreText.innerText = score;
+    if(score % 5 === 0) speed += 1;
+  }
+
+  if(obstacleX > 40 && obstacleX < 40 + obstacleWidth && y < 60){
+    running = false;
+    msg.innerText = "Game Over! Tap inside game to restart";
+    return;
+  }
+
+  requestAnimationFrame(loop);
+}
+</script>
+
+</body>
+</html>
